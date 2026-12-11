@@ -2,7 +2,6 @@ name: build
 
 on:
   push:
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -20,14 +19,20 @@ jobs:
         with:
           gradle-version: 8.8
 
-      - name: Build
+      - name: Descomprimir zip y compilar
         run: |
-          DIR=$(dirname "$(find . -name settings.gradle -not -path './.git/*' | head -n1)")
+          ZIP=$(find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | head -n1)
+          echo "Zip encontrado: $ZIP"
+          mkdir -p /tmp/proyecto
+          unzip -q "$ZIP" -d /tmp/proyecto
+          DIR=$(dirname "$(find /tmp/proyecto -name settings.gradle | head -n1)")
           echo "Proyecto en: $DIR"
           cd "$DIR"
           gradle build
+          mkdir -p "$GITHUB_WORKSPACE/salida"
+          cp build/libs/*.jar "$GITHUB_WORKSPACE/salida/"
 
       - uses: actions/upload-artifact@v4
         with:
           name: waves-boss
-          path: '**/build/libs/*.jar'
+          path: salida/*.jar
